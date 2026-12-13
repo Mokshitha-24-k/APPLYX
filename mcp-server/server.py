@@ -10,23 +10,24 @@ API_BASE_URL = os.getenv(
     "http://127.0.0.1:8000"
 )
 
+PORT = int(os.getenv("PORT", "8001"))
+HOSTNAME = os.getenv("RENDER_EXTERNAL_HOSTNAME")
+
+allowed_hosts = [HOSTNAME] if HOSTNAME else ["localhost", "127.0.0.1"]
+
 mcp = FastMCP(
     "APPLYX",
-    host="127.0.0.1",
-    port=8001,
+    host="0.0.0.0",
+    port=PORT,
     transport_security=TransportSecuritySettings(
-        allowed_hosts=[
-            "reseller-mitchell-gave-scholarship.trycloudflare.com"
-        ]
+        allowed_hosts=allowed_hosts
     ),
 )
 
 
-# 1. Search Jobs
 @mcp.tool()
 async def search_jobs(keyword: str, location: str = "") -> dict:
     """Search real job openings through APPLYX."""
-
     async with httpx.AsyncClient(timeout=30) as client:
         response = await client.get(
             f"{API_BASE_URL}/api/jobs/search",
@@ -36,7 +37,6 @@ async def search_jobs(keyword: str, location: str = "") -> dict:
         return response.json()
 
 
-# 2. Save Job
 @mcp.tool()
 async def save_job(
     id: str,
@@ -51,7 +51,6 @@ async def save_job(
     source: str = "Adzuna",
 ) -> dict:
     """Save a job permanently in the APPLYX database."""
-
     payload = {
         "id": id,
         "title": title,
@@ -65,7 +64,6 @@ async def save_job(
         "applyUrl": applyUrl,
         "source": source,
     }
-
     async with httpx.AsyncClient(timeout=30) as client:
         response = await client.post(
             f"{API_BASE_URL}/api/jobs/save",
@@ -75,36 +73,21 @@ async def save_job(
         return response.json()
 
 
-# 3. Get Saved Jobs
 @mcp.tool()
 async def get_saved_jobs() -> dict:
     """Retrieve saved jobs and their application statuses."""
-
     async with httpx.AsyncClient(timeout=30) as client:
-        response = await client.get(
-            f"{API_BASE_URL}/api/jobs/saved"
-        )
+        response = await client.get(f"{API_BASE_URL}/api/jobs/saved")
         response.raise_for_status()
         return response.json()
 
 
-# 4. Update Application Status
 @mcp.tool()
-async def update_application_status(
-    job_id: int,
-    status: str,
-) -> dict:
+async def update_application_status(job_id: int, status: str) -> dict:
     """Update a saved job's application status."""
-
-    allowed_statuses = [
-        "Saved", "Applied", "Interview", "Rejected", "Offer"
-    ]
-
+    allowed_statuses = ["Saved", "Applied", "Interview", "Rejected", "Offer"]
     if status not in allowed_statuses:
-        return {
-            "error": "Invalid status",
-            "allowed_statuses": allowed_statuses,
-        }
+        return {"error": "Invalid status", "allowed_statuses": allowed_statuses}
 
     async with httpx.AsyncClient(timeout=30) as client:
         response = await client.patch(
@@ -115,24 +98,18 @@ async def update_application_status(
         return response.json()
 
 
-# 5. Get Applicant Profile
 @mcp.tool()
 async def get_applicant_profile() -> dict:
     """Retrieve the applicant's saved profile from APPLYX."""
-
     async with httpx.AsyncClient(timeout=30) as client:
-        response = await client.get(
-            f"{API_BASE_URL}/api/profile/"
-        )
+        response = await client.get(f"{API_BASE_URL}/api/profile/")
         response.raise_for_status()
         return response.json()
 
 
-# 6. Save Applicant Profile
 @mcp.tool()
 async def save_applicant_profile(profile: dict) -> dict:
     """Save or update the applicant's profile in APPLYX."""
-
     async with httpx.AsyncClient(timeout=30) as client:
         response = await client.put(
             f"{API_BASE_URL}/api/profile/",
