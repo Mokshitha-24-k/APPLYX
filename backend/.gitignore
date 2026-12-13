@@ -1,0 +1,17 @@
+# Secrets
+.env
+.env.*
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Database backups
+*.dump
+*.sql
+*.backup
+
+# Logs
+*.log
